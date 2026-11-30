@@ -34,7 +34,7 @@ o erro (com a lista de caminhos tentados) volta na primeira chamada que precisar
 | `macos-x64` | `native/macos-x64/libfogusmartcard.dylib` | incluído |
 | `macos-arm64` | `native/macos-arm64/libfogusmartcard.dylib` | incluído |
 
-**Instalação** (Fogu 0.8.0+): `fogu add Edmilson-Soares/smartcard@^0.2.0`. Os binários de `native/` vão
+**Instalação** (Fogu 0.8.7+): `fogu add Edmilson-Soares/smartcard@^0.3.0`. Os binários de `native/` vão
 no repositório git, então a lib já funciona depois de instalada — sem Rust/cargo na máquina.
 
 Ordem de busca: o caminho passado a `load(path)`, a variável `FOGU_SMARTCARD_LIB`,
@@ -55,7 +55,7 @@ sh build.sh                  # Linux/macOS/WSL: o sistema atual
 sh build.sh all              # Linux x64/arm64 e macOS x64/arm64 (cargo-zigbuild + zig)
 ```
 
-## Callbacks do fogu:ffi (requer Fogu 0.8.0+)
+## Callbacks do fogu:ffi (requer Fogu 0.8.7+)
 
 A camada nativa usa `ffi.callback` (veja `_native.fg`, igual em todas as libs deste repositório):
 
@@ -75,6 +75,10 @@ As respostas (leitores, eventos, APDUs, ATR) chegam inteiras pelo **sink** (`fsc
 - **Fogu 0.7.4+** (e 0.8.0): o código compilado chama direto as funções FFI de assinatura numérica (sem
   alocação por chamada), então sondar status/eventos num laço é barato; `fogu .` roda o projeto
   (o script `start` do `fogu.json`); os tipos `int32`, `uint8`, `float64`... valem nas assinaturas.
+- **Fogu 0.8.7+**: a API (`scard.fg`, `_native.fg` e os exemplos) tem anotações de tipo — parâmetros,
+  retornos `(T?, error)` e campos das structs `Context` e `Card` — verificadas a cada chamada e pelo
+  `fogu check`; um argumento do tipo errado dá um erro claro (`E0207`) em vez de falhar dentro da lib.
+  O código usa também `const v, err = f()`, `c ? a : b` e `defer` (limpeza do sink do `_native.fg`).
 <!-- /fogu:plataformas -->
 
 ## Build e execução

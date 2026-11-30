@@ -1,13 +1,13 @@
 // Exemplo: lista os leitores, espera um cartão, reconhece o modelo e lê
 // o que dá para ler sem chaves especiais.
 //   fogu run build:native && fogu run atrlist && fogu run main.fg
-import scard from "./scard.fg"
+import scard, { Card } from "./scard.fg"
 import fs from "fogu:fs"
 
-fn showMifare(card) {
+fn showMifare(card: Card): (bool?, error) {
     print(`  UID: ${card.uid()?}`)
     // Setor 0 com a chave de fábrica (A = FFFFFFFFFFFF).
-    const [blocks, err] = card.readSector(0)
+    const blocks, err = card.readSector(0)
     if err != nil {
         print(`  setor 0: ${err.message}`)
         return true, nil
@@ -16,14 +16,14 @@ fn showMifare(card) {
     return true, nil
 }
 
-fn showUltralight(card) {
+fn showUltralight(card: Card): (bool?, error) {
     print(`  UID: ${card.uid()?}`)
     const pages = card.readPages(0, 16)?
     print(`  páginas 0..15: ${pages.hex()}`)
     return true, nil
 }
 
-fn showChip(card, id) {
+fn showChip(card: Card, id: map): (bool?, error) {
     for app in id.get("applications") ?? [] {
         print(`  aplicação ${app.name} (${app.aid})`)
         for sub in app.get("applications") ?? [] {
@@ -33,7 +33,7 @@ fn showChip(card, id) {
     return true, nil
 }
 
-fn main() {
+fn main(): (bool?, error) {
     print(`fogusmartcard ${scard.version()?}`)
     if fs.exists("data/smartcard_list.txt") {
         print(`base de ATRs: ${scard.loadAtrList("data/smartcard_list.txt")?} modelos`)
@@ -45,8 +45,7 @@ fn main() {
         return true, nil
     }
     for r in readers {
-        let card = "vazio"
-        if r.card { card = `${r.card_name} [${r.atr}]` }
+        const card = r.card ? `${r.card_name} [${r.atr}]` : "vazio"
         print(`leitor: ${r.name}: ${card}`)
     }
 
@@ -72,5 +71,5 @@ fn main() {
     return true, nil
 }
 
-const [_ok, err] = main()
+const _ok, err = main()
 if err != nil { print(`erro: ${err.message}`) }

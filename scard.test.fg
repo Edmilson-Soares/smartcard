@@ -20,7 +20,7 @@ test("decodifica um ATR", (): error => {
     expect(a.tck_ok).toBe(true)
     expect(a.historical_text).toBe("Yubikey4")
     expect(a.t1.ifsc).toBe(254)
-    const [_r, err] = scard.parseAtr("3B 8F 80")
+    const _r, err = scard.parseAtr("3B 8F 80")
     expect(err.message).toContain("truncated")
     return nil
 })
@@ -82,7 +82,7 @@ test("lista leitores sem erro (mesmo sem nenhum)", (): error => {
 
 // Testes com cartão: só se houver um leitor com cartão inserido.
 fn _hasCard() {
-    const [list, err] = scard.readers()
+    const list, err = scard.readers()
     if err != nil { return false }
     for r in list { if r.card { return true } }
     return false

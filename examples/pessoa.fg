@@ -16,13 +16,13 @@ import registro from "./registro.fg"
 import cli from "fogu:cli"
 import system from "fogu:system"
 
-const OPCOES = [
+const OPCOES: list<map> = [
     { name: "chave", long: "chave", type: "str", default: "", help: "chave A do MIFARE Classic, em hex (padrão FFFFFFFFFFFF)" },
     { name: "bytes", long: "bytes", type: "int", default: 0, help: "área de usuário do Ultralight/NTAG sem capability container (padrão 48)" },
     { name: "leitor", long: "leitor", type: "str", default: "", help: "nome do leitor PC/SC (padrão: o primeiro com cartão)" },
 ]
 
-const SPEC = {
+const SPEC: map = {
     name: "pessoa",
     about: "Grava, lê e apaga um registro pessoal num cartão MIFARE Classic ou Ultralight/NTAG.",
     commands: [
@@ -37,25 +37,26 @@ const SPEC = {
     ],
 }
 
-fn mostrar(reg) {
-    const linhas = []
+fn mostrar(reg: map): nil {
+    const linhas: list<list> = []
     for c in registro.CAMPOS { linhas.push([registro.ROTULOS[c], reg.get(c, "")]) }
     print(cli.table(linhas, { style: "rounded" }))
+    return nil
 }
 
 // Pergunta cada campo no terminal.
-fn perguntar() {
-    const reg = {}
+fn perguntar(): (map?, error) {
+    const reg: map<str, str> = {}
     for c in registro.CAMPOS {
         reg[c] = (cli.input(registro.ROTULOS[c], { allowEmpty: true })?).trim()
     }
     return reg, nil
 }
 
-fn main() {
+fn main(): (bool?, error) {
     // --help / erro de uso: o parse imprime e sai sozinho (exit padrão).
     const opts = cli.parse(SPEC, system.args)
-    let cmd = opts.command ?? "ler"
+    const cmd: str = opts.command ?? "ler"
     const args = opts.get("args", {})
 
     const ctx = scard.open()?
@@ -74,7 +75,7 @@ fn main() {
     print(`  área do registro: ${area.capacidade()} bytes em ${len(area.slots)} ${area.unidade()} (a partir de ${area.slots[0]})`)
 
     if cmd == "ler" {
-        const [reg, lerr] = area.ler()
+        const reg, lerr = area.ler()
         if lerr != nil && lerr.message.contains("não tem um registro") {
             print("o cartão está vazio: ainda não tem um registro pessoal.")
             print("grave um com:")
@@ -88,10 +89,10 @@ fn main() {
         }
     } else if cmd == "gravar" {
         const campos = args.get("campos", [])
-        let reg = {}
+        let reg: map = {}
         if len(campos) > 0 {
             for i, c in registro.CAMPOS {
-                if i < len(campos) { reg[c] = campos[i] } else { reg[c] = "" }
+                reg[c] = i < len(campos) ? campos[i] : ""
             }
         } else {
             reg = perguntar()?
@@ -116,7 +117,7 @@ fn main() {
     return true, nil
 }
 
-const [_ok, err] = main()
+const _ok, err = main()
 if err != nil {
     print(`erro: ${err.message}`)
     system.exit(1)

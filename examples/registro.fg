@@ -7,8 +7,8 @@
 // Cartões com chip (EMV, e-CPF, PIV...) não têm área livre padrão: lá os dados
 // pessoais ficam dentro da aplicação do cartão e exigem APDUs específicos.
 
-export const CAMPOS = ["nome", "nascimento", "documento", "telefone", "email"]
-export const ROTULOS = {
+export const CAMPOS: list<str> = ["nome", "nascimento", "documento", "telefone", "email"]
+export const ROTULOS: map<str, str> = {
     nome: "Nome",
     nascimento: "Nascimento",
     documento: "Documento",
@@ -16,12 +16,12 @@ export const ROTULOS = {
     email: "E-mail",
 }
 
-const MAGIC = [70, 80]   // "FP"
-const HEADER = 4
+const MAGIC: list<int> = [70, 80]   // "FP"
+const HEADER: int = 4
 
 // registro (map com os CAMPOS) -> buffer pronto para gravar.
-export fn encode(registro) {
-    const partes = []
+export fn encode(registro: map): (buffer?, error) {
+    const partes: list<str> = []
     for c in CAMPOS {
         partes.push(str(registro.get(c, "")).replace("\n", " ").trim())
     }
@@ -32,19 +32,19 @@ export fn encode(registro) {
 }
 
 // Os primeiros bytes lidos do cartão têm um registro?
-export fn temRegistro(buf) {
+export fn temRegistro(buf: buffer): bool {
     const b = buf.toList()
     return len(b) >= HEADER && b[0] == MAGIC[0] && b[1] == MAGIC[1]
 }
 
 // Tamanho do registro anunciado no cabeçalho (sem o cabeçalho).
-export fn tamanho(buf) {
+export fn tamanho(buf: buffer): int {
     const b = buf.toList()
     return b[2] << 8 | b[3]
 }
 
 // buffer lido do cartão -> registro (map com os CAMPOS; os que faltam ficam "").
-export fn decode(buf) {
+export fn decode(buf: buffer): (map?, error) {
     if !temRegistro(buf) { return nil, error("o cartão não tem um registro (cabeçalho FP ausente)") }
     const b = buf.toList()
     const n = tamanho(buf)
@@ -52,21 +52,19 @@ export fn decode(buf) {
         return nil, error(`registro truncado: ${n} bytes anunciados, ${len(b) - HEADER} lidos`)
     }
     const partes = bytes(b.slice(HEADER, HEADER + n)).text().split("\n")
-    const out = {}
-    for i, c in CAMPOS {
-        if i < len(partes) { out[c] = partes[i] } else { out[c] = "" }
-    }
+    const out: map<str, str> = {}
+    for i, c in CAMPOS { out[c] = i < len(partes) ? partes[i] : "" }
     return out, nil
 }
 
 // Blocos de dados de um MIFARE Classic a partir do setor 1, na ordem de
 // gravação, sem os trailers (chaves e bits de acesso). O setor 0 fica de
 // fora: o bloco 0 é do fabricante e os blocos 1-2 costumam ter o MAD.
-export fn blocosClassic(kind) {
-    let sectors = 16
+export fn blocosClassic(kind: str): list<int> {
+    let sectors: int = 16
     if kind == "mifare_classic_4k" { sectors = 40 }
     if kind == "mifare_mini" { sectors = 5 }
-    const out = []
+    const out: list<int> = []
     for s in 1..sectors {
         let first = s * 4
         let count = 4
@@ -84,7 +82,7 @@ export fn blocosClassic(kind) {
 // bytes). Sem CC assume o Ultralight original, 48 bytes (páginas 4..15):
 // é o seguro, nunca toca nas páginas de configuração/senha das NTAG.
 // `override` em bytes força o valor (ex. 144 para uma NTAG213 em branco).
-fn paginasUltralight(card, override) {
+fn paginasUltralight(card: any, override: int): (int?, error) {
     if override > 0 { return int(override / 4), nil }
     const cc = (card.readPages(3, 1)?).toList()
     if cc[0] == 0xE1 && cc[2] > 0 { return cc[2] * 2, nil }
@@ -94,37 +92,34 @@ fn paginasUltralight(card, override) {
 // A área do registro num cartão: a lista de slots (blocos ou páginas) e o
 // tamanho de cada um. Use abrir(card) para criar.
 export struct Armazenamento {
-    card = nil
-    slots = []
-    slotSize = 16
-    key = ""
+    card: any = nil
+    slots: list<int> = []
+    slotSize: int = 16
+    key: any = ""
 
-    new(card) {
+    new(card: any) {
         this.card = card
     }
 
     // Bytes disponíveis para o registro (sem o cabeçalho).
-    capacidade() { return len(this.slots) * this.slotSize - HEADER }
+    capacidade(): int { return len(this.slots) * this.slotSize - HEADER }
 
     // "blocos" ou "páginas", para mensagens.
-    unidade() {
-        if this.slotSize == 16 { return "blocos" }
-        return "páginas"
-    }
+    unidade(): str { return this.slotSize == 16 ? "blocos" : "páginas" }
 
-    _lerSlot(slot) {
+    _lerSlot(slot: int): (buffer?, error) {
         if this.slotSize == 16 { return this.card.readBlock(slot, this.key) }
         return this.card.readPages(slot, 1)
     }
 
-    _gravarSlot(slot, data) {
+    _gravarSlot(slot: int, data: buffer): (bool?, error) {
         if this.slotSize == 16 { return this.card.writeBlock(slot, data, this.key) }
         return this.card.writePages(slot, data)
     }
 
     // Os primeiros n bytes da área (arredondado para cima ao slot).
-    lerBytes(n) {
-        const data = []
+    lerBytes(n: int): (buffer?, error) {
+        const data: list<u8> = []
         let i = 0
         while len(data) < n && i < len(this.slots) {
             const chunk = this._lerSlot(this.slots[i])?
@@ -135,7 +130,7 @@ export struct Armazenamento {
     }
 
     // Lê o registro; erro se não houver um.
-    ler() {
+    ler(): (map?, error) {
         const head = this.lerBytes(HEADER)?
         if !temRegistro(head) { return nil, error("o cartão não tem um registro (cabeçalho FP ausente)") }
         const n = tamanho(head)
@@ -146,17 +141,17 @@ export struct Armazenamento {
     }
 
     // Grava o registro a partir do primeiro slot. Devolve quantos slots usou.
-    gravar(registro) {
+    gravar(registro: map): (int?, error) {
         const data = (encode(registro)?).toList()
         if len(data) - HEADER > this.capacidade() {
             return nil, error(`registro de ${len(data) - HEADER} bytes não cabe: o cartão tem ${this.capacidade()} bytes livres`)
         }
         const usados = int((len(data) + this.slotSize - 1) / this.slotSize)
         for i in 0..usados {
-            const chunk = []
+            const chunk: list<u8> = []
             for j in 0..this.slotSize {
                 const k = i * this.slotSize + j
-                if k < len(data) { chunk.push(data[k]) } else { chunk.push(0) }
+                chunk.push(k < len(data) ? data[k] : 0)
             }
             this._gravarSlot(this.slots[i], bytes(chunk))?
         }
@@ -165,13 +160,12 @@ export struct Armazenamento {
 
     // Zera a área ocupada pelo registro (ou só o cabeçalho, se não há um).
     // Devolve quantos slots zerou.
-    apagar() {
+    apagar(): (int?, error) {
         const head = this.lerBytes(HEADER)?
-        let total = HEADER
-        if temRegistro(head) { total = HEADER + tamanho(head) }
+        const total = temRegistro(head) ? HEADER + tamanho(head) : HEADER
         let usados = int((total + this.slotSize - 1) / this.slotSize)
         if usados > len(this.slots) { usados = len(this.slots) }
-        const zeros = []
+        const zeros: list<u8> = []
         for j in 0..this.slotSize { zeros.push(0) }
         for i in 0..usados { this._gravarSlot(this.slots[i], bytes(zeros))? }
         return usados, nil
@@ -182,7 +176,7 @@ export struct Armazenamento {
 // qualquer objeto com family, kind e os métodos de leitura/gravação).
 // options: key (chave A do Classic, hex; "" = FFFFFFFFFFFF),
 //          bytes (área de usuário do Ultralight/NTAG quando a tag não tem CC).
-export fn abrir(card, options = {}) {
+export fn abrir(card: any, options: map = {}): (Armazenamento?, error) {
     const a = new Armazenamento(card)
     a.key = options.get("key", "")
     if card.family == "mifare_classic" {
@@ -190,7 +184,7 @@ export fn abrir(card, options = {}) {
         a.slotSize = 16
     } else if card.family == "mifare_ultralight" {
         const n = paginasUltralight(card, options.get("bytes", 0))?
-        const pages = []
+        const pages: list<int> = []
         for p in 4..(4 + n) { pages.push(p) }
         a.slots = pages
         a.slotSize = 4

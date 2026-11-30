@@ -76,9 +76,9 @@ test("decode: campos em falta ficam vazios, quebras de linha são trocadas", ():
 })
 
 test("decode: recusa cabeçalho errado e registro truncado", (): error => {
-    const [_a, e1] = registro.decode(bytes([0, 0, 0, 0, 65]))
+    const _a, e1 = registro.decode(bytes([0, 0, 0, 0, 65]))
     expect(e1.message).toContain("cabeçalho")
-    const [_b, e2] = registro.decode(bytes([70, 80, 0, 9, 65, 66]))
+    const _b, e2 = registro.decode(bytes([70, 80, 0, 9, 65, 66]))
     expect(e2.message).toContain("truncado")
     return nil
 })
@@ -103,7 +103,7 @@ test("Classic simulado: gravar, ler e apagar", (): error => {
     const area = registro.abrir(card, { key: "A0A1A2A3A4A5" })?
     expect(area.capacidade()).toBe(45 * 16 - 4)
     expect(area.key).toBe("A0A1A2A3A4A5")
-    const [_r, semNada] = area.ler()
+    const _r, semNada = area.ler()
     expect(semNada.message).toContain("não tem um registro")
 
     const usados = area.gravar(PESSOA)?
@@ -114,7 +114,7 @@ test("Classic simulado: gravar, ler e apagar", (): error => {
     for c in registro.CAMPOS { expect(lido[c]).toBe(PESSOA[c]) }
 
     expect(area.apagar()?).toBe(5)
-    const [_x, apagado] = area.ler()
+    const _x, apagado = area.ler()
     expect(apagado.message).toContain("não tem um registro")
     return nil
 })
@@ -136,14 +136,14 @@ test("Ultralight simulado: capacidade pelo capability container", (): error => {
     const ul = new Fake("mifare_ultralight", "mifare_ultralight", 4)
     expect(len((registro.abrir(ul)?).slots)).toBe(12)
     expect(len((registro.abrir(ul, { bytes: 504 })?).slots)).toBe(126)
-    const [_g, cheio] = (registro.abrir(ul)?).gravar(PESSOA)
+    const _g, cheio = (registro.abrir(ul)?).gravar(PESSOA)
     expect(cheio.message).toContain("não cabe")
     return nil
 })
 
 test("cartão com chip não tem área de registro", (): error => {
     const chip = new Fake("iso7816", "emv", 16)
-    const [_a, err] = registro.abrir(chip)
+    const _a, err = registro.abrir(chip)
     expect(err.message).toContain("não é de memória")
     return nil
 })
