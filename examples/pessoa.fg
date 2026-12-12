@@ -38,7 +38,7 @@ const SPEC: map = {
 }
 
 fn mostrar(reg: map): nil {
-    const linhas: list<list> = []
+    let linhas: list<list> = []
     for c in registro.CAMPOS { linhas.push([registro.ROTULOS[c], reg.get(c, "")]) }
     print(cli.table(linhas, { style: "rounded" }))
     return nil
@@ -46,7 +46,7 @@ fn mostrar(reg: map): nil {
 
 // Pergunta cada campo no terminal.
 fn perguntar(): (map?, error) {
-    const reg: map<str, str> = {}
+    let reg: map<str, str> = {}
     for c in registro.CAMPOS {
         reg[c] = (cli.input(registro.ROTULOS[c], { allowEmpty: true })?).trim()
     }
@@ -55,27 +55,27 @@ fn perguntar(): (map?, error) {
 
 fn main(): (bool?, error) {
     // --help / erro de uso: o parse imprime e sai sozinho (exit padrão).
-    const opts = cli.parse(SPEC, system.args)
+    let opts = cli.parse(SPEC, system.args)
     const cmd: str = opts.command ?? "ler"
-    const args = opts.get("args", {})
+    let args = opts.get("args", {})
 
-    const ctx = scard.open()?
+    let ctx = scard.open()?
     if len(ctx.readers()?) == 0 {
         return nil, error("nenhum leitor PC/SC encontrado; conecte um e rode de novo")
     }
     print("aproxime o cartão do leitor (30s)...")
-    const ev = ctx.waitForCard(args.get("leitor", ""), 30s)?
+    let ev = ctx.waitForCard(args.get("leitor", ""), 30s)?
     if ev == nil { return nil, error("nenhum cartão em 30s") }
 
-    const card = ctx.connect(ev.reader)?
-    const id = card.identify(false)?           // só pelo ATR: rápido e sem APDUs
+    let card = ctx.connect(ev.reader)?
+    let id = card.identify(false)?           // só pelo ATR: rápido e sem APDUs
     print(`cartão: ${id.name} (${card.kind}), UID ${card.uid()?}`)
 
-    const area = registro.abrir(card, { key: args.get("chave", ""), bytes: args.get("bytes", 0) })?
+    let area = registro.abrir(card, { key: args.get("chave", ""), bytes: args.get("bytes", 0) })?
     print(`  área do registro: ${area.capacidade()} bytes em ${len(area.slots)} ${area.unidade()} (a partir de ${area.slots[0]})`)
 
     if cmd == "ler" {
-        const reg, lerr = area.ler()
+        let reg, lerr = area.ler()
         if lerr != nil && lerr.message.contains("não tem um registro") {
             print("o cartão está vazio: ainda não tem um registro pessoal.")
             print("grave um com:")
@@ -88,7 +88,7 @@ fn main(): (bool?, error) {
             mostrar(reg)
         }
     } else if cmd == "gravar" {
-        const campos = args.get("campos", [])
+        let campos = args.get("campos", [])
         let reg: map = {}
         if len(campos) > 0 {
             for i, c in registro.CAMPOS {
@@ -97,9 +97,9 @@ fn main(): (bool?, error) {
         } else {
             reg = perguntar()?
         }
-        const usados = area.gravar(reg)?
+        let usados = area.gravar(reg)?
         print(`gravado em ${usados} ${area.unidade()}; lendo de volta para conferir...`)
-        const lido = area.ler()?
+        let lido = area.ler()?
         for c in registro.CAMPOS {
             if lido[c] != reg[c].trim() {
                 return nil, error(`campo ${c} lido diferente do gravado: '${lido[c]}' != '${reg[c]}'`)
@@ -108,7 +108,7 @@ fn main(): (bool?, error) {
         print("conferido:")
         mostrar(lido)
     } else {
-        const usados = area.apagar()?
+        let usados = area.apagar()?
         print(`registro apagado (${usados} ${area.unidade()} zerados)`)
     }
 

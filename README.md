@@ -34,7 +34,7 @@ o erro (com a lista de caminhos tentados) volta na primeira chamada que precisar
 | `macos-x64` | `native/macos-x64/libfogusmartcard.dylib` | incluído |
 | `macos-arm64` | `native/macos-arm64/libfogusmartcard.dylib` | incluído |
 
-**Instalação** (Fogu 0.8.7+): `fogu add Edmilson-Soares/smartcard@^0.3.0`. Os binários de `native/` vão
+**Instalação** (Fogu 0.8.11+): `fogu add Edmilson-Soares/smartcard`. Os binários de `native/` vão
 no repositório git, então a lib já funciona depois de instalada — sem Rust/cargo na máquina.
 
 Ordem de busca: o caminho passado a `load(path)`, a variável `FOGU_SMARTCARD_LIB`,
@@ -55,7 +55,14 @@ sh build.sh                  # Linux/macOS/WSL: o sistema atual
 sh build.sh all              # Linux x64/arm64 e macOS x64/arm64 (cargo-zigbuild + zig)
 ```
 
-## Callbacks do fogu:ffi (requer Fogu 0.8.7+)
+## Fogu 0.8.11 (versão 0.4.0)
+
+Desde o Fogu 0.8.9, `const` congela o valor e tudo o que ele contém. Por isso:
+
+- Guarde com `let` o que muda por dentro: `let x = new ...`, `let [x, err] = f()`, listas e mapas.
+- A versão 0.3.0 desta lib não carrega no Fogu 0.8.9 ou mais novo. Use a 0.4.0.
+
+## Callbacks do fogu:ffi
 
 A camada nativa usa `ffi.callback` (veja `_native.fg`, igual em todas as libs deste repositório):
 
@@ -98,17 +105,17 @@ serviço `pcscd` rodando). No Windows e no macOS o PC/SC já vem no sistema.
 import scard from "./scard.fg"
 
 fn main() {
-    const ctx = scard.open()?
-    const ev = ctx.waitForCard("", 30s)?          // nil se o tempo acabar
-    const card = ctx.connect(ev.reader)?
-    const id = card.identify()?
+    let ctx = scard.open()?
+    let ev = ctx.waitForCard("", 30s)?          // nil se o tempo acabar
+    let card = ctx.connect(ev.reader)?
+    let id = card.identify()?
     print(id.name, id.kind)                        // "MIFARE Classic 1K" mifare_classic_1k
 
     if card.family == "mifare_classic" {
-        const b = card.readBlock(4)?               // chave A de fábrica
+        let b = card.readBlock(4)?               // chave A de fábrica
         card.writeBlock(4, bytes("0102030405060708090a0b0c0d0e0f10", "hex"))?
     } else {
-        const r = card.selectAid("A0000000031010")?
+        let r = card.selectAid("A0000000031010")?
         print(r.sw, r.status, r.bytes.hex())
     }
     card.close()?
@@ -138,10 +145,10 @@ fogu run examples/pessoa.fg gravar --help          # --chave, --bytes, --leitor
 import scard from "./scard.fg"
 import registro from "./examples/registro.fg"
 
-const card = scard.connect()?                      // primeiro leitor com cartão
-const area = registro.abrir(card)?                 // { key: "A0A1A2A3A4A5" } para outra chave A
+let card = scard.connect()?                      // primeiro leitor com cartão
+let area = registro.abrir(card)?                 // { key: "A0A1A2A3A4A5" } para outra chave A
 area.gravar({ nome: "Ana Silva", nascimento: "1990-05-12", documento: "12345678" })?
-const reg = area.ler()?                            // map com os CAMPOS
+let reg = area.ler()?                            // map com os CAMPOS
 print(reg.nome, area.capacidade(), "bytes livres")
 area.apagar()?
 ```

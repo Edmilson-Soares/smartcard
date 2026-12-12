@@ -71,7 +71,7 @@ test("hex aceita str, buffer e lista", (): error => {
 })
 
 test("lista leitores sem erro (mesmo sem nenhum)", (): error => {
-    const ctx = scard.open()?
+    let ctx = scard.open()?
     const list = ctx.readers()?
     expect(typeof(list)).toBe("list")
     // Sem eventos novos, um wait curto termina (na 1a chamada pode trazer os presentes).
@@ -104,7 +104,7 @@ withCard("conecta, identifica e envia um APDU", (): error => {
 })
 
 test("espera em fatias: outras tarefas fg rodam durante a espera", (): error => {
-    const ctx = scard.open()?
+    let ctx = scard.open()?
     let ticks = 0
     fg fn() {
         for i in 0..5 {

@@ -41,8 +41,8 @@ const _SIGNATURES: map<str, list> = {
     fsc_mifare_write: [["i64", "i64", "str", "str", "i32", "i32"], "i32"],
 }
 
-const _native: Native = new Native("smartcard", "fogusmartcard", "fsc", _SIGNATURES, "FOGU_SMARTCARD_LIB", nil)
-const _fn = _native.api
+let _native: Native = new Native("smartcard", "fogusmartcard", "fsc", _SIGNATURES, "FOGU_SMARTCARD_LIB", nil)
+let _fn = _native.api
 
 // No import: reconhece o sistema e a arquitetura e já carrega o binário
 // certo (native/<so>-<arch>/...). Se faltar, o erro volta na primeira chamada.
@@ -168,7 +168,7 @@ export struct Context {
             }
         }
         while true {
-            const events = this.wait(timeout)?
+            let events = this.wait(timeout)?
             if len(events) == 0 { return nil, nil }
             for ev in events {
                 if ev.event == "inserted" && (reader == "" || ev.reader == reader) { return ev, nil }
@@ -182,7 +182,7 @@ export struct Context {
     connect(reader: str = "", options: map = {}): (Card?, error) {
         const h = _fn.fsc_connect(this.handle, reader, json.stringify(options))
         if h < 0 { return nil, _last_error() }
-        const card = new Card(h, this)
+        let card = new Card(h, this)
         card._refresh()?
         return card, nil
     }
@@ -213,7 +213,7 @@ export struct Card {
     }
 
     _refresh(): (bool?, error) {
-        const s = this.status()?
+        let s = this.status()?
         this.reader = s.reader
         this.atr = s.atr
         this.kind = s.kind
@@ -245,7 +245,7 @@ export struct Card {
     // a menos que raw. Devolve { data, sw, sw1, sw2, ok, status, bytes }.
     transmit(apdu: str | buffer | list, raw: bool = false): (map?, error) {
         const flags = raw ? 1 : 0
-        const r = this._out.json((b, n) => _fn.fsc_transmit(this.handle, hex(apdu), flags, b, n))?
+        let r = this._out.json((b, n) => _fn.fsc_transmit(this.handle, hex(apdu), flags, b, n))?
         return _response(r), nil
     }
 
@@ -253,18 +253,18 @@ export struct Card {
     // pode ser hex, buffer ou lista; le de 1 a 65536 (estendido se preciso).
     send(cmd: map, raw: bool = false): (map?, error) {
         const flags = raw ? 1 : 0
-        const r = this._out.json((b, n) => _fn.fsc_apdu(this.handle, json.stringify(_cmd(cmd)), flags, b, n))?
+        let r = this._out.json((b, n) => _fn.fsc_apdu(this.handle, json.stringify(_cmd(cmd)), flags, b, n))?
         return _response(r), nil
     }
 
     // Vários APDUs numa única transação (nenhum outro programa intercala).
     batch(cmds: list, stopOnError: bool = false): (list?, error) {
-        const items: list<any> = []
+        let items: list<any> = []
         for c in cmds {
             if typeof(c) == "map" { items.push(_cmd(c)) } else { items.push(hex(c)) }
         }
         const flags = stopOnError ? 2 : 0
-        const list = this._out.json((b, n) => _fn.fsc_transmit_batch(this.handle, json.stringify(items), flags, b, n))?
+        let list = this._out.json((b, n) => _fn.fsc_transmit_batch(this.handle, json.stringify(items), flags, b, n))?
         for r in list { _response(r) }
         return list, nil
     }
@@ -272,7 +272,7 @@ export struct Card {
     // Comando direto para o leitor (SCardControl), com o número de função
     // do driver (ex. 3500 para o escape dos leitores ACS). Devolve um buffer.
     control(code: int, data: any = ""): (buffer?, error) {
-        const out = this._out.text((b, n) => _fn.fsc_control(this.handle, code, hex(data), b, n))?
+        let out = this._out.text((b, n) => _fn.fsc_control(this.handle, code, hex(data), b, n))?
         return fromHex(out), nil
     }
 
@@ -328,7 +328,7 @@ export struct Card {
     // READ BINARY bruto: length bytes do bloco/página addr, como buffer.
     // MIFARE Classic precisa de auth() antes; Ultralight lê 4 páginas.
     read(addr: int, length: int = 16): (buffer?, error) {
-        const out = this._out.text((b, n) => _fn.fsc_read(this.handle, addr, length, b, n))?
+        let out = this._out.text((b, n) => _fn.fsc_read(this.handle, addr, length, b, n))?
         return fromHex(out), nil
     }
 
@@ -341,7 +341,7 @@ export struct Card {
 
     // Autentica e lê um bloco MIFARE Classic (16 bytes, buffer).
     readBlock(block: int, key: any = "", keyB: bool = false): (buffer?, error) {
-        const out = this._out.text((b, n) => _fn.fsc_mifare_read(this.handle, block, hex(key), _keyType(keyB), b, n))?
+        let out = this._out.text((b, n) => _fn.fsc_mifare_read(this.handle, block, hex(key), _keyType(keyB), b, n))?
         return fromHex(out), nil
     }
 
@@ -354,8 +354,8 @@ export struct Card {
 
     // Todos os blocos de um setor (lista de buffers).
     readSector(sector: int, key: any = "", keyB: bool = false): (list?, error) {
-        const list = this._out.json((b, n) => _fn.fsc_mifare_read_sector(this.handle, sector, hex(key), _keyType(keyB), b, n))?
-        const out: list<buffer> = []
+        let list = this._out.json((b, n) => _fn.fsc_mifare_read_sector(this.handle, sector, hex(key), _keyType(keyB), b, n))?
+        let out: list<buffer> = []
         for h in list { out.push(fromHex(h)) }
         return out, nil
     }
@@ -366,9 +366,9 @@ export struct Card {
         let sectors: int = 16
         if this.kind == "mifare_classic_4k" { sectors = 40 }
         if this.kind == "mifare_mini" { sectors = 5 }
-        const out = []
+        let out = []
         for s in 0..sectors {
-            const blocks, err = this.readSector(s, key, keyB)
+            let blocks, err = this.readSector(s, key, keyB)
             if err != nil {
                 out.push({ sector: s, error: err.message })
             } else {
@@ -383,7 +383,7 @@ export struct Card {
         let data: list<u8> = []
         let p = page
         while len(data) < count * 4 {
-            const chunk = this.read(p, 16)?
+            let chunk = this.read(p, 16)?
             for b in chunk.toList() { data.push(b) }
             p = p + 4
         }
@@ -407,7 +407,7 @@ export struct Card {
     // Desconecta. disposition: "leave" (padrão), "reset", "unpower", "eject".
     close(disposition: str = "leave"): (bool?, error) {
         if this.handle == 0 { return true, nil }
-        const codes = { leave: 0, reset: 1, unpower: 2, eject: 3 }
+        let codes = { leave: 0, reset: 1, unpower: 2, eject: 3 }
         const rc = _fn.fsc_disconnect(this.handle, codes.get(disposition) ?? 0)
         this.handle = 0
         return _status(rc)
@@ -422,7 +422,7 @@ fn _flag(on: bool): int { return on ? 1 : 0 }
 
 // Comando para JSON: data em hex.
 fn _cmd(cmd: map): map {
-    const out: map<str, any> = {}
+    let out: map<str, any> = {}
     for k, v in cmd { out[k] = v }
     if cmd.has("data") { out.data = hex(cmd.data) }
     return out

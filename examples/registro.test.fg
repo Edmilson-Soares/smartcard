@@ -29,7 +29,7 @@ struct Fake {
 
     _get(addr) {
         if this.mem.has(str(addr)) { return this.mem[str(addr)] }
-        const zeros = []
+        let zeros = []
         for i in 0..this.size { zeros.push(0) }
         return zeros
     }
@@ -99,8 +99,8 @@ test("blocosClassic: só blocos de dados, do setor 1 em diante", (): error => {
 })
 
 test("Classic simulado: gravar, ler e apagar", (): error => {
-    const card = new Fake("mifare_classic", "mifare_classic_1k", 16)
-    const area = registro.abrir(card, { key: "A0A1A2A3A4A5" })?
+    let card = new Fake("mifare_classic", "mifare_classic_1k", 16)
+    let area = registro.abrir(card, { key: "A0A1A2A3A4A5" })?
     expect(area.capacidade()).toBe(45 * 16 - 4)
     expect(area.key).toBe("A0A1A2A3A4A5")
     const _r, semNada = area.ler()
@@ -120,9 +120,9 @@ test("Classic simulado: gravar, ler e apagar", (): error => {
 })
 
 test("Ultralight simulado: capacidade pelo capability container", (): error => {
-    const ntag = new Fake("mifare_ultralight", "mifare_ultralight", 4)
+    let ntag = new Fake("mifare_ultralight", "mifare_ultralight", 4)
     ntag.mem["3"] = [0xE1, 0x10, 0x12, 0x00]      // NTAG213: 0x12 * 8 = 144 bytes
-    const area = registro.abrir(ntag)?
+    let area = registro.abrir(ntag)?
     expect(len(area.slots)).toBe(36)
     expect(area.slots[0]).toBe(4)
     expect(area.capacidade()).toBe(140)
@@ -133,7 +133,7 @@ test("Ultralight simulado: capacidade pelo capability container", (): error => {
     expect(lido.telefone).toBe(PESSOA.telefone)
 
     // Sem CC: 48 bytes (12 páginas); --bytes força outro tamanho.
-    const ul = new Fake("mifare_ultralight", "mifare_ultralight", 4)
+    let ul = new Fake("mifare_ultralight", "mifare_ultralight", 4)
     expect(len((registro.abrir(ul)?).slots)).toBe(12)
     expect(len((registro.abrir(ul, { bytes: 504 })?).slots)).toBe(126)
     const _g, cheio = (registro.abrir(ul)?).gravar(PESSOA)
@@ -142,7 +142,7 @@ test("Ultralight simulado: capacidade pelo capability container", (): error => {
 })
 
 test("cartão com chip não tem área de registro", (): error => {
-    const chip = new Fake("iso7816", "emv", 16)
+    let chip = new Fake("iso7816", "emv", 16)
     const _a, err = registro.abrir(chip)
     expect(err.message).toContain("não é de memória")
     return nil

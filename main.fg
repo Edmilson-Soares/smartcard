@@ -7,7 +7,7 @@ import fs from "fogu:fs"
 fn showMifare(card: Card): (bool?, error) {
     print(`  UID: ${card.uid()?}`)
     // Setor 0 com a chave de fábrica (A = FFFFFFFFFFFF).
-    const blocks, err = card.readSector(0)
+    let blocks, err = card.readSector(0)
     if err != nil {
         print(`  setor 0: ${err.message}`)
         return true, nil
@@ -18,7 +18,7 @@ fn showMifare(card: Card): (bool?, error) {
 
 fn showUltralight(card: Card): (bool?, error) {
     print(`  UID: ${card.uid()?}`)
-    const pages = card.readPages(0, 16)?
+    let pages = card.readPages(0, 16)?
     print(`  páginas 0..15: ${pages.hex()}`)
     return true, nil
 }
@@ -38,8 +38,8 @@ fn main(): (bool?, error) {
     if fs.exists("data/smartcard_list.txt") {
         print(`base de ATRs: ${scard.loadAtrList("data/smartcard_list.txt")?} modelos`)
     }
-    const ctx = scard.open()?
-    const readers = ctx.readers()?
+    let ctx = scard.open()?
+    let readers = ctx.readers()?
     if len(readers) == 0 {
         print("nenhum leitor PC/SC encontrado; conecte um e rode de novo")
         return true, nil
@@ -50,13 +50,13 @@ fn main(): (bool?, error) {
     }
 
     print("aproxime ou insira um cartão (30s)...")
-    const ev = ctx.waitForCard("", 30s)?
+    let ev = ctx.waitForCard("", 30s)?
     if ev == nil {
         print("nenhum cartão")
         return true, nil
     }
-    const card = ctx.connect(ev.reader)?
-    const id = card.identify()?
+    let card = ctx.connect(ev.reader)?
+    let id = card.identify()?
     print(`cartão: ${id.name}`)
     print(`  tipo ${id.kind}, família ${id.family}, ${id.interface}, confiança ${id.confidence} (${id.source})`)
     print(`  ATR ${card.atr}, protocolo ${card.protocol}`)
